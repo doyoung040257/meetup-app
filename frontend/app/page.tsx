@@ -63,6 +63,36 @@ const initialMeetings: Meeting[] = [
     description: "읽고 있는 책을 소개하고 이야기하는 모임",
     supplies: ["읽고 있는 책"],
   },
+  {
+    id: "morning-yoga",
+    title: "아침 요가 클래스",
+    category: "운동",
+    day: "수요일",
+    time: "07:00",
+    place: "주민센터 다목적실",
+    description: "출근 전 몸을 깨우는 가벼운 요가 모임",
+    supplies: ["요가매트", "편한 옷"],
+  },
+  {
+    id: "english-conversation",
+    title: "영어 회화 스터디",
+    category: "스터디",
+    day: "화요일",
+    time: "20:00",
+    place: "역 앞 카페",
+    description: "주제를 정해 영어로 자유롭게 대화하는 모임",
+    supplies: ["필기도구"],
+  },
+  {
+    id: "board-game-night",
+    title: "보드게임 나잇",
+    category: "기타",
+    day: "목요일",
+    time: "19:30",
+    place: "보드게임 카페",
+    description: "다양한 보드게임을 함께 즐기며 친해지는 모임",
+    supplies: ["간식"],
+  },
 ];
 
 // 목록에 보일지 판단하는 유일한 기준. 목록과 상세 닫기가 함께 쓴다.
@@ -104,6 +134,8 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  // 랜덤뽑기 범위. 화면의 즐겨찾기 필터(showFavoritesOnly)와 따로 동작한다.
+  const [randomFavoritesOnly, setRandomFavoritesOnly] = useState(false);
   const nextIdRef = useRef(1);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -150,6 +182,20 @@ export default function Home() {
     setFavoriteIds(nextIds);
     // 즐겨찾기만 보는 중에 해제하면 그 모임이 목록에서 빠지므로 상세도 함께 닫는다.
     closeDetailIfHidden(selectedCategory, searchQuery, showFavoritesOnly ? nextIds : null);
+  }
+
+  // 화면 목록(검색·분류·즐겨찾기 필터)과 상관없이 원본 목록에서 뽑는다.
+  // 상태를 바꾸지 않으므로 알림 외에 화면은 그대로다.
+  function pickRandomMeeting() {
+    const pool = randomFavoritesOnly
+      ? meetings.filter((meeting) => favoriteIds.includes(meeting.id))
+      : meetings;
+    if (pool.length === 0) {
+      window.alert(randomFavoritesOnly ? "즐겨찾기한 모임이 없어요." : "뽑을 모임이 없어요.");
+      return;
+    }
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    window.alert(`오늘의 모임: ${picked.title}`);
   }
 
   useEffect(() => {
@@ -275,11 +321,19 @@ export default function Home() {
             <h2 id="meeting-list-title" className="section-title">
               모임 목록 <span className="list-count">({visibleMeetings.length})</span>
             </h2>
-            {!isFormOpen && (
-              <button type="button" className="button button-primary" onClick={openForm}>
-                생성하기
+            <div className="random-pick">
+              <button type="button" className="button button-primary" onClick={pickRandomMeeting}>
+                랜덤뽑기
               </button>
-            )}
+              <label className="random-pick-option">
+                <input
+                  type="checkbox"
+                  checked={randomFavoritesOnly}
+                  onChange={(e) => setRandomFavoritesOnly(e.target.checked)}
+                />
+                즐겨찾기만 뽑기
+              </label>
+            </div>
           </div>
 
           {isFormOpen && (
@@ -426,6 +480,11 @@ export default function Home() {
             >
               즐겨찾기({favoriteCount})
             </button>
+            {!isFormOpen && (
+              <button type="button" className="button button-primary" onClick={openForm}>
+                생성하기
+              </button>
+            )}
           </div>
 
           <div className="search-field">

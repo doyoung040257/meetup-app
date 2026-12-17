@@ -112,6 +112,31 @@ ul {
   margin-left: auto;
 }
 
+/* 랜덤뽑기: 섹션 제목 줄 오른쪽 */
+.random-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.random-pick-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.random-pick-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 .list-count {
   color: var(--muted);
   font-weight: 400;
