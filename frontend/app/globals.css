@@ -107,6 +107,11 @@ ul {
   margin-bottom: 16px;
 }
 
+/* 즐겨찾기만 보기: 분류 버튼 줄의 오른쪽 끝 */
+.favorite-filter {
+  margin-left: auto;
+}
+
 .list-count {
   color: var(--muted);
   font-weight: 400;
@@ -182,6 +187,47 @@ ul {
 
 .meeting-card .button {
   margin-top: auto;
+}
+
+/* 카드 첫 줄: 왼쪽 카테고리, 오른쪽 끝 즐겨찾기 별 */
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-top .category {
+  align-self: center;
+}
+
+/* 테두리·배경 없이 별만 보인다. 누르는 영역은 44px로 두되 줄 높이는 늘리지 않는다. */
+.favorite-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.favorite-toggle.is-active {
+  color: #f5b301;
+}
+
+/* 키보드로 이동할 때만 보이는 포커스 표시 */
+.favorite-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
 }
 
 /* 버튼 */

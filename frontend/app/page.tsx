@@ -66,7 +66,16 @@ const initialMeetings: Meeting[] = [
 ];
 
 // 목록에 보일지 판단하는 유일한 기준. 목록과 상세 닫기가 함께 쓴다.
-function matchesFilters(meeting: Meeting, category: CategoryFilter, query: string) {
+// favoriteIds가 주어지면(즐겨찾기만 보기) 즐겨찾기한 모임만 통과시킨다.
+function matchesFilters(
+  meeting: Meeting,
+  category: CategoryFilter,
+  query: string,
+  favoriteIds: string[] | null,
+) {
+  if (favoriteIds !== null && !favoriteIds.includes(meeting.id)) {
+    return false;
+  }
   if (category !== "전체" && meeting.category !== category) {
     return false;
   }
@@ -93,31 +102,54 @@ export default function Home() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("전체");
   const [searchQuery, setSearchQuery] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const nextIdRef = useRef(1);
   const formRef = useRef<HTMLFormElement>(null);
 
   const selectedMeeting = meetings.find((meeting) => meeting.id === selectedId) ?? null;
   const isEditing = editingId !== null;
+  const favoriteFilter = showFavoritesOnly ? favoriteIds : null;
   const visibleMeetings = meetings.filter((meeting) =>
-    matchesFilters(meeting, selectedCategory, searchQuery),
+    matchesFilters(meeting, selectedCategory, searchQuery, favoriteFilter),
   );
   const isSearching = searchQuery.trim() !== "";
+  const favoriteCount = meetings.filter((meeting) => favoriteIds.includes(meeting.id)).length;
 
   // 상세로 보던 모임이 바뀐 조건의 목록에서 사라지면 상세를 닫는다.
-  function closeDetailIfHidden(category: CategoryFilter, query: string) {
-    if (selectedMeeting && !matchesFilters(selectedMeeting, category, query)) {
+  function closeDetailIfHidden(
+    category: CategoryFilter,
+    query: string,
+    favorites: string[] | null,
+  ) {
+    if (selectedMeeting && !matchesFilters(selectedMeeting, category, query, favorites)) {
       setSelectedId(null);
     }
   }
 
   function selectCategory(category: CategoryFilter) {
     setSelectedCategory(category);
-    closeDetailIfHidden(category, searchQuery);
+    closeDetailIfHidden(category, searchQuery, favoriteFilter);
   }
 
   function changeSearchQuery(query: string) {
     setSearchQuery(query);
-    closeDetailIfHidden(selectedCategory, query);
+    closeDetailIfHidden(selectedCategory, query, favoriteFilter);
+  }
+
+  function toggleFavoritesOnly() {
+    const next = !showFavoritesOnly;
+    setShowFavoritesOnly(next);
+    closeDetailIfHidden(selectedCategory, searchQuery, next ? favoriteIds : null);
+  }
+
+  function toggleFavorite(meetingId: string) {
+    const nextIds = favoriteIds.includes(meetingId)
+      ? favoriteIds.filter((id) => id !== meetingId)
+      : [...favoriteIds, meetingId];
+    setFavoriteIds(nextIds);
+    // 즐겨찾기만 보는 중에 해제하면 그 모임이 목록에서 빠지므로 상세도 함께 닫는다.
+    closeDetailIfHidden(selectedCategory, searchQuery, showFavoritesOnly ? nextIds : null);
   }
 
   useEffect(() => {
@@ -175,6 +207,7 @@ export default function Home() {
       return;
     }
     setMeetings((prev) => prev.filter((item) => item.id !== meeting.id));
+    setFavoriteIds((prev) => prev.filter((id) => id !== meeting.id));
     setSelectedId(null);
     if (editingId === meeting.id) {
       closeForm();
@@ -225,6 +258,7 @@ export default function Home() {
     // 생성·수정한 모임이 필터나 검색에 가려지지 않도록 전체 보기로 되돌린다.
     setSelectedCategory("전체");
     setSearchQuery("");
+    setShowFavoritesOnly(false);
     closeForm();
   }
 
@@ -380,6 +414,18 @@ export default function Home() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              className={
+                showFavoritesOnly
+                  ? "button button-primary favorite-filter"
+                  : "button button-secondary favorite-filter"
+              }
+              onClick={toggleFavoritesOnly}
+              aria-pressed={showFavoritesOnly}
+            >
+              즐겨찾기({favoriteCount})
+            </button>
           </div>
 
           <div className="search-field">
@@ -398,19 +444,39 @@ export default function Home() {
 
           {visibleMeetings.length === 0 && (
             <p className="list-empty" role="status">
-              {isSearching ? "결과가 없습니다" : "이 분류의 모임이 아직 없어요."}
+              {isSearching
+                ? "결과가 없습니다"
+                : showFavoritesOnly
+                  ? "즐겨찾기한 모임이 없어요."
+                  : "이 분류의 모임이 아직 없어요."}
             </p>
           )}
 
           <ul className="meeting-list">
             {visibleMeetings.map((meeting) => {
               const isSelected = meeting.id === selectedId;
+              const isFavorite = favoriteIds.includes(meeting.id);
               return (
                 <li
                   key={meeting.id}
                   className={isSelected ? "meeting-card is-selected" : "meeting-card"}
                 >
-                  <span className="category">{meeting.category}</span>
+                  <div className="card-top">
+                    <span className="category">{meeting.category}</span>
+                    <button
+                      type="button"
+                      className={isFavorite ? "favorite-toggle is-active" : "favorite-toggle"}
+                      onClick={() => toggleFavorite(meeting.id)}
+                      aria-pressed={isFavorite}
+                      aria-label={
+                        isFavorite
+                          ? `'${meeting.title}' 즐겨찾기 해제`
+                          : `'${meeting.title}' 즐겨찾기 추가`
+                      }
+                    >
+                      <span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
+                    </button>
+                  </div>
                   <h3 className="card-title">{meeting.title}</h3>
                   <p className="card-meta">
                     {meeting.day} {meeting.time}
